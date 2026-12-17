@@ -1,0 +1,185 @@
+from django.urls import path
+from BuilderAgent.views import (
+    CoBrokingListCreateView,
+    CoBrokingOptionsView,
+    CoBrokingDetailView,
+)
+from .views import (
+    PublicProjectListView,
+    PublicProjectDetailView,
+    PublicBuilderProfileView,
+    BuilderSubscriptionEligibilityView,
+    BuilderProjectListCreateView,
+    BuilderProjectDetailView,
+    ProjectMediaDeleteView,
+    ProjectUnitConfigListCreateView,
+    ProjectUnitInventoryView,
+    BulkInventoryUploadView,
+    BuilderLeadListCreateView,
+    BuilderLeadDetailView,
+    BuilderDashboardStatsView,
+    MyBuilderProfileView,
+    ProjectContactActionView,
+    TopBuildersView,
+    PublicBuilderDetailView,
+    BuilderContactLeadCreateView,
+    AdminTopBuilderToggleView,
+    BuilderProjectResubmitView,
+    BuilderProjectPaymentPageView,
+    BuilderProjectActivatePlanView,
+    BuilderProjectVerifyPlanPaymentView,
+    BuilderProjectEditRequestView,
+    BuilderProjectEditRequestCancelView,
+    BuilderProjectRenewView,
+    BuilderProjectVerifyRenewalView,
+    BuilderAdminProjectStatusView,
+    ProjectUnitConfigDetailView,
+    ProjectUnitInventoryDetailView,
+    BuilderProjectReapplyApprovalView,
+    BuilderProjectSubmitReraView,
+    BuilderProjectSelectOptionsView,
+    BuilderAgentRequestsListView,
+    BuilderAgentRequestApproveView,
+    BuilderAgentRequestRejectView,
+    BuilderAgentRequestUntagView,
+    BuilderAgentRequestDetailView,
+    BuilderProjectUpdateAvailabilityView,
+    BuilderProjectAvailabilityCheckRespondView,
+    BuilderProjectAvailabilityCheckEmailActionView,
+)
+from Listings.views import (
+    PropertyDraftView,
+    AdminPropertyRequestListCreateView,
+    AdminPropertyRequestDetailView,
+    PropertyRequestPlansView,
+    PropertyRequestPaymentPageView,
+    PropertyRequestSelectPlanView,
+    PropertyRequestVerifyPaymentView,
+    PropertyRequestResubmitView,
+    PropertyRequestCancelView,
+    PropertyRequestEditRequestView,
+    PropertyRequestEditRequestCancelView,
+)
+from ContentManagement.views import BannerCalendarAvailabilityView
+from PropertyChat.views import (
+    PropertyChatMyChatsView,
+    PropertyChatSendMessageView,
+    PropertyChatThreadDetailView,
+    PropertyChatMessageCreateView,
+    PropertyChatThreadMarkReadView,
+    PropertyChatUnreadCountView,
+    PropertyChatThreadListView,
+)
+
+urlpatterns = [
+    # Builder Advertise with Us / Promotional Campaign Lifecycle
+    path("advertise/", AdminPropertyRequestListCreateView.as_view(), name="builder-advertise-list-create"),
+    path("advertise/plans/", PropertyRequestPlansView.as_view(), name="builder-advertise-plans"),
+    path("advertise/calendar/", BannerCalendarAvailabilityView.as_view(), name="builder-advertise-calendar"),
+    path("advertise/calendar-availability/", BannerCalendarAvailabilityView.as_view(), name="builder-advertise-calendar-availability"),
+    path("advertise/<str:request_id>/", AdminPropertyRequestDetailView.as_view(), name="builder-advertise-detail"),
+    path("advertise/<str:request_id>/payment-page/", PropertyRequestPaymentPageView.as_view(), name="builder-advertise-payment-page"),
+    path("advertise/<str:request_id>/select-plan/", PropertyRequestSelectPlanView.as_view(), name="builder-advertise-select-plan"),
+    path("advertise/<str:request_id>/verify-payment/", PropertyRequestVerifyPaymentView.as_view(), name="builder-advertise-verify-payment"),
+    path("advertise/<str:request_id>/resubmit/", PropertyRequestResubmitView.as_view(), name="builder-advertise-resubmit"),
+    path("advertise/<str:request_id>/cancel/", PropertyRequestCancelView.as_view(), name="builder-advertise-cancel"),
+    path("advertise/<str:request_id>/edit-request/", PropertyRequestEditRequestView.as_view(), name="builder-advertise-edit-request"),
+    path("advertise/<str:request_id>/edit-request/cancel/", PropertyRequestEditRequestCancelView.as_view(), name="builder-advertise-edit-request-cancel"),
+
+    # "My Chat" for Builder (Property-wise)
+    path("chat/", PropertyChatMyChatsView.as_view(), name="builder-chat"),
+    path("my-chat/", PropertyChatMyChatsView.as_view(), name="builder-my-chat"),
+    path("my-chats/", PropertyChatMyChatsView.as_view(), name="builder-my-chats"),
+    path("chat/unread-count/", PropertyChatUnreadCountView.as_view(), name="builder-chat-unread-count"),
+    path("chat/threads/", PropertyChatThreadListView.as_view(), name="builder-chat-threads"),
+    path("chat/threads/<str:thread_id>/", PropertyChatThreadDetailView.as_view(), name="builder-chat-thread-detail"),
+    path("chat/threads/<str:thread_id>/messages/", PropertyChatMessageCreateView.as_view(), name="builder-chat-message-create"),
+    path("chat/threads/<str:thread_id>/reply/", PropertyChatMessageCreateView.as_view(), name="builder-chat-reply"),
+    path("chat/threads/<str:thread_id>/read/", PropertyChatThreadMarkReadView.as_view(), name="builder-chat-thread-read"),
+
+    # Draft persistence for projects
+    path("draft/", PropertyDraftView.as_view(), name="builder-draft"),
+    path("projects/draft/", PropertyDraftView.as_view(), name="builder-projects-draft"),
+
+    # Subscription Quota & Eligibility Check
+    path("check-subscription/", BuilderSubscriptionEligibilityView.as_view(), name="builder-check-subscription"),
+    path("projects/check-subscription/", BuilderSubscriptionEligibilityView.as_view(), name="builder-projects-check-subscription"),
+
+    # Public Buyer Search & Deep Details
+    path("projects/public/", PublicProjectListView.as_view(), name="public-project-list"),
+    path("projects/public/<str:identifier>/", PublicProjectDetailView.as_view(), name="public-project-detail"),
+    path("profiles/public/<str:identifier>/", PublicBuilderProfileView.as_view(), name="public-builder-profile"),
+
+    # Project Post-Approval Lifecycle & Subscription Activation
+    path("projects/<str:project_id>/resubmit/", BuilderProjectResubmitView.as_view(), name="builder-project-resubmit"),
+    path("projects/<str:project_id>/submit-rera/", BuilderProjectSubmitReraView.as_view(), name="builder-project-submit-rera"),
+    path("projects/<str:project_id>/extend-approval/", BuilderProjectReapplyApprovalView.as_view(), name="builder-project-extend-approval"),
+    path("projects/<str:project_id>/reapply-approval/", BuilderProjectReapplyApprovalView.as_view(), name="builder-project-reapply-approval"),
+    path("projects/<str:project_id>/payment-page/", BuilderProjectPaymentPageView.as_view(), name="builder-project-payment-page"),
+    path("projects/<str:project_id>/activate-plan/", BuilderProjectActivatePlanView.as_view(), name="builder-project-activate-plan"),
+    path("projects/<str:project_id>/verify-plan-payment/", BuilderProjectVerifyPlanPaymentView.as_view(), name="builder-project-verify-plan-payment"),
+    path("projects/<str:project_id>/edit-request/", BuilderProjectEditRequestView.as_view(), name="builder-project-edit-request"),
+    path("projects/<str:project_id>/edit-request/cancel/", BuilderProjectEditRequestCancelView.as_view(), name="builder-project-edit-request-cancel"),
+    path("projects/<str:project_id>/renew/", BuilderProjectRenewView.as_view(), name="builder-project-renew"),
+    path("projects/<str:project_id>/verify-renewal-payment/", BuilderProjectVerifyRenewalView.as_view(), name="builder-project-verify-renewal-payment"),
+    path("projects/<str:project_id>/mark-sold-out/", BuilderProjectUpdateAvailabilityView.as_view(), {"preset_status": "sold_out"}, name="builder-project-mark-sold-out"),
+    path("projects/<str:project_id>/mark-available/", BuilderProjectUpdateAvailabilityView.as_view(), {"preset_status": "available"}, name="builder-project-mark-available"),
+    path("projects/<str:project_id>/availability-check-respond/", BuilderProjectAvailabilityCheckRespondView.as_view(), name="builder-project-availability-check-respond"),
+    path("projects/<str:project_id>/availability-check-email-action/", BuilderProjectAvailabilityCheckEmailActionView.as_view(), name="builder-project-availability-email-action"),
+    path("admin/projects/", BuilderProjectListCreateView.as_view(), name="admin-builder-projects-list"),
+    path("admin/projects/pending/", BuilderProjectListCreateView.as_view(), name="admin-builder-projects-pending"),
+    path("projects/pending/", BuilderProjectListCreateView.as_view(), name="builder-projects-pending"),
+    path("admin/projects/<str:project_id>/status/", BuilderAdminProjectStatusView.as_view(), name="admin-builder-project-status"),
+
+    # Authenticated Project CRUD & My-Projects aliases
+    path("projects/my/", BuilderProjectListCreateView.as_view(), name="builder-projects-my"),
+    path("my-projects/", BuilderProjectListCreateView.as_view(), name="builder-my-projects"),
+    path("agent-requests/", BuilderAgentRequestsListView.as_view(), name="builder-agent-requests-list"),
+    path("agent-requests/<str:listing_id>/", BuilderAgentRequestDetailView.as_view(), name="builder-agent-request-detail"),
+    path("agent-requests/<str:listing_id>/approve/", BuilderAgentRequestApproveView.as_view(), name="builder-agent-request-approve"),
+    path("agent-requests/<str:listing_id>/reject/", BuilderAgentRequestRejectView.as_view(), name="builder-agent-request-reject"),
+    path("agent-requests/<str:listing_id>/untag/", BuilderAgentRequestUntagView.as_view(), name="builder-agent-request-untag"),
+    path("projects/select-options/", BuilderProjectSelectOptionsView.as_view(), name="builder-project-select-options"),
+    path("projects/options/", BuilderProjectSelectOptionsView.as_view(), name="builder-project-options"),
+    path("projects/", BuilderProjectListCreateView.as_view(), name="builder-project-list-create"),
+    path("projects/<str:project_id>/", BuilderProjectDetailView.as_view(), name="builder-project-detail"),
+    path("projects/media/<int:media_id>/", ProjectMediaDeleteView.as_view(), name="project-media-delete"),
+
+    # Unit Configurations & Inventory Management
+    path("projects/<str:project_id>/units/", ProjectUnitConfigListCreateView.as_view(), name="project-unit-configs"),
+    path("projects/<str:project_id>/units/<int:config_id>/", ProjectUnitConfigDetailView.as_view(), name="project-unit-config-detail"),
+    path("projects/<str:project_id>/inventory/", ProjectUnitInventoryView.as_view(), name="project-inventory-list"),
+    path("projects/<str:project_id>/inventory/<int:unit_id>/", ProjectUnitInventoryDetailView.as_view(), name="project-inventory-detail"),
+    path("projects/<str:project_id>/inventory/bulk-upload/", BulkInventoryUploadView.as_view(), name="project-bulk-inventory-upload"),
+
+    # Co-Broking & Developer Onboarding
+    path("co-broking/options/", CoBrokingOptionsView.as_view(), name="cobroking-options"),
+    path("co-broking/", CoBrokingListCreateView.as_view(), name="cobroking-list-create"),
+    path("co-broking/<int:pk>/", CoBrokingDetailView.as_view(), name="cobroking-detail"),
+
+    # Leads & CRM / Contact Owner
+    path("leads/", BuilderLeadListCreateView.as_view(), name="builder-lead-list-create"),
+    path("leads/<int:pk>/", BuilderLeadDetailView.as_view(), name="builder-lead-detail"),
+    path("projects/<str:identifier>/contact/", BuilderLeadListCreateView.as_view(), name="builder-project-contact"),
+    path("projects/<str:identifier>/contact-owner/", BuilderLeadListCreateView.as_view(), name="builder-project-contact-owner"),
+    path("projects/<str:identifier>/enquire/", BuilderLeadListCreateView.as_view(), name="builder-project-enquire"),
+    path("projects/<str:identifier>/call/", ProjectContactActionView.as_view(action_type="call"), name="builder-project-call"),
+    path("projects/<str:identifier>/whatsapp/", ProjectContactActionView.as_view(action_type="whatsapp"), name="builder-project-whatsapp"),
+    path("contact-owner/", BuilderLeadListCreateView.as_view(), name="builder-contact-owner"),
+    path("enquire/", BuilderLeadListCreateView.as_view(), name="builder-enquire"),
+    path("call-now/", ProjectContactActionView.as_view(action_type="call"), name="builder-call-now"),
+    path("whatsapp/", ProjectContactActionView.as_view(action_type="whatsapp"), name="builder-whatsapp"),
+    path("contact/action/", ProjectContactActionView.as_view(action_type="call"), name="builder-contact-action"),
+
+    # Builder Dashboard & Profile
+    path("dashboard/stats/", BuilderDashboardStatsView.as_view(), name="builder-dashboard-stats"),
+    path("profile/my/", MyBuilderProfileView.as_view(), name="my-builder-profile"),
+
+    # India's Top Real Estate Builders Showcase & Developer Profiles
+    path("top-builders/", TopBuildersView.as_view(), name="builder-top-builders"),
+    path("top/", TopBuildersView.as_view(), name="builder-top"),
+    path("directory/", TopBuildersView.as_view(), name="builder-directory"),
+    path("<str:identifier>/", PublicBuilderDetailView.as_view(), name="builder-public-detail"),
+    path("<str:identifier>/contact/", BuilderContactLeadCreateView.as_view(), name="builder-public-contact"),
+    path("<str:identifier>/toggle-top/", AdminTopBuilderToggleView.as_view(), name="admin-builder-toggle-top"),
+]

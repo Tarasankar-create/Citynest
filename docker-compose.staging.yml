@@ -1,0 +1,92 @@
+# Staging stack: runs from /home/deploy/citynest-test alongside production.
+# Use: docker compose -f docker-compose.staging.yml <command>
+name: citynest-staging
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: daphne -b 0.0.0.0 -p 8000 CityNest.asgi:application
+    volumes:
+      - .:/app
+    ports:
+      # localhost only: Docker bypasses ufw, nginx proxies to this (production uses 8000)
+      - "127.0.0.1:7000:8000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - citynest-staging-network
+
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A CityNest worker --loglevel=info --concurrency=2
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - citynest-staging-network
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # schedule file in /tmp so it is not written into the repo folder
+    command: celery -A CityNest beat -l info --schedule /tmp/celerybeat-schedule
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - citynest-staging-network
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - citynest-staging-network
+
+  db:
+    image: postgres:16
+    env_file:
+      - .env
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - citynest-staging-network
+
+networks:
+  citynest-staging-network:
+    driver: bridge

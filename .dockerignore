@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+.venv
+venv
+city_env
+__pycache__
+*.pyc
+.env
+db.sqlite3
+media
+staticfiles
+postgres_data
+*firebase-adminsdk*.json
+*service-account*.json
+.vscode
+.idea

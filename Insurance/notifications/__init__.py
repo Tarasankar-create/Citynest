@@ -1,0 +1,1 @@
+# Insurance notifications package

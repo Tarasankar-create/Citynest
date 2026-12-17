@@ -1,0 +1,26 @@
+SingleOwnerListing:
+-----------------------
+user(Charfields) recive userID(string)
+listing_type(charfield)
+listing_title(charfields)
+sale_type(charfields)
+property_type(charfield)
+property_price(charfields)
+if_negotiable(true/false)
+noof_bhk(charfields)(user can add multiple roomtype number with comma separate)
+carpet_area(charfields)
+builtup_area(charfields)
+floor_number(charfields)(user can add multiple floor number with comma separate)
+total_floors(charfields)
+property_age(charfields)
+facing_direction(charfields)
+furnishing(charfields)
+parking_type(charfield)
+full_adress(charfields)
+city(charfields)
+locality(charfields)
+landmark(charfields)
+pincode(charfields)
+amenities(charfields):Multiple data store in this field like in array or list format.
+media(store images)
+video

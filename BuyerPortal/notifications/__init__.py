@@ -1,0 +1,1 @@
+# BuyerPortal notifications package

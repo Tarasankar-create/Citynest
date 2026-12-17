@@ -1,0 +1,153 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: citynest_ci
+          POSTGRES_USER: citynest
+          POSTGRES_PASSWORD: citynest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U citynest -d citynest_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      SECRET_KEY: ci-only-not-secret
+      DEBUG: "False"
+      SKIP_REDIS_PING: "1"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Check all migration files are committed
+        # Fails if a model change has no migration file (also catches conflicting migrations)
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Apply migrations on Postgres
+        # Local dev is SQLite, production is Postgres: make sure every migration applies on Postgres
+        env:
+          DATABASE_URL: postgres://citynest:citynest@localhost:5432/citynest_ci
+        run: python manage.py migrate --noinput
+
+  deploy:
+    needs: checks
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if rebuild needed
+        id: rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BEFORE_SHA="${{ github.event.before }}"
+          AFTER_SHA="${{ github.sha }}"
+
+          # Manual run, first push, or edge cases: no valid "before" SHA
+          if [[ -z "${BEFORE_SHA}" || "${BEFORE_SHA}" =~ ^0+$ ]]; then
+            echo "needs_rebuild=true" >> "$GITHUB_OUTPUT"
+            echo "===> No valid 'before' SHA detected; forcing full rebuild"
+            exit 0
+          fi
+
+          # Force-push: old SHA may no longer exist, so rebuild to be safe
+          if ! CHANGED_FILES="$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA")"; then
+            echo "needs_rebuild=true" >> "$GITHUB_OUTPUT"
+            echo "===> Could not diff $BEFORE_SHA..$AFTER_SHA; forcing full rebuild"
+            exit 0
+          fi
+          echo "Changed files: $CHANGED_FILES"
+
+          if echo "$CHANGED_FILES" | grep -qE '^(Dockerfile|docker-compose\.yml|requirements\.txt|\.dockerignore)$'; then
+            echo "needs_rebuild=true" >> "$GITHUB_OUTPUT"
+            echo "===> Full rebuild required (infra/deps changed)"
+          else
+            echo "needs_rebuild=false" >> "$GITHUB_OUTPUT"
+            echo "===> Restart only (no infra/deps change detected)"
+          fi
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          NEEDS_REBUILD: ${{ steps.rebuild.outputs.needs_rebuild }}
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.PORT || '22' }}
+          envs: NEEDS_REBUILD
+          script: |
+            set -e
+
+            echo "Rebuild flag: $NEEDS_REBUILD"
+            cd /home/deploy/citynest
+
+            echo "===> Syncing repo to origin/main..."
+            git fetch --all
+            git reset --hard origin/main
+
+            if [ ! -f .env ]; then
+              echo "ERROR: .env file not found in $(pwd)"
+              exit 1
+            fi
+
+            if [ "$NEEDS_REBUILD" = "true" ]; then
+              echo "===> Building images (full rebuild)..."
+              docker compose build
+            fi
+
+            # Run BEFORE (re)starting: WhiteNoise only indexes static files when the server starts
+            echo "===> Running migrations..."
+            docker compose run --rm -T api python manage.py migrate --noinput
+
+            echo "===> Collecting static files..."
+            docker compose run --rm -T api python manage.py collectstatic --noinput
+
+            if [ "$NEEDS_REBUILD" = "true" ]; then
+              echo "===> Starting containers on the new image..."
+              docker compose up -d
+              docker image prune -f
+            else
+              echo "===> Restarting containers..."
+              docker compose restart api celery celery-beat
+            fi
+
+            echo "===> Running containers:"
+            docker compose ps
